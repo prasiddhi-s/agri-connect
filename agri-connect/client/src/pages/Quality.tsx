@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import API from '../api'
 import { useTranslation } from 'react-i18next'
-import chatBg from '../assets/chat-bg.svg'
 
 const Quality: React.FC = () => {
   const [file, setFile] = useState<File | null>(null)
@@ -9,26 +8,27 @@ const Quality: React.FC = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<any>(null)
+  const [dragOver, setDragOver] = useState(false)
   const { t } = useTranslation()
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
-    setResult(null)
-    setError(null)
-    setFile(f || null)
-    if (f) {
-      const url = URL.createObjectURL(f)
-      setPreview(url)
-    } else {
-      setPreview(null)
-    }
+    setResult(null); setError(null); setFile(f || null)
+    if (f) setPreview(URL.createObjectURL(f))
+    else setPreview(null)
+  }
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault(); setDragOver(false)
+    const f = e.dataTransfer.files?.[0]
+    if (!f) return
+    setResult(null); setError(null); setFile(f)
+    setPreview(URL.createObjectURL(f))
   }
 
   const analyze = async () => {
     if (!file) return
-    setLoading(true)
-    setError(null)
-    setResult(null)
+    setLoading(true); setError(null); setResult(null)
     try {
       const form = new FormData()
       form.append('image', file)
@@ -41,7 +41,6 @@ const Quality: React.FC = () => {
     }
   }
 
-  // Normalize arbitrary score values to integer percentages that sum to 100
   const normalizeTo100 = (scores: Record<string, number> | undefined | null) => {
     if (!scores) return {} as Record<string, number>
     const entries = Object.entries(scores)
@@ -51,161 +50,244 @@ const Quality: React.FC = () => {
     const rounded = raw.map(([k, v]) => [k, Math.round(v)] as const)
     const diff = 100 - rounded.reduce((acc, [, v]) => acc + v, 0)
     if (diff !== 0) {
-      // adjust the one with largest fractional part
-      const adjustKey = raw
-        .map(([k, v]) => ({ k, frac: v - Math.floor(v) }))
-        .sort((a, b) => b.frac - a.frac)[0]?.k
-      const adjusted = rounded.map(([k, v]) => [k, k === adjustKey ? v + diff : v] as const)
-      return Object.fromEntries(adjusted) as Record<string, number>
+      const adjustKey = raw.map(([k, v]) => ({ k, frac: v - Math.floor(v) })).sort((a, b) => b.frac - a.frac)[0]?.k
+      return Object.fromEntries(rounded.map(([k, v]) => [k, k === adjustKey ? v + diff : v])) as Record<string, number>
     }
     return Object.fromEntries(rounded) as Record<string, number>
   }
 
+  const qualityMeta = (qual: string) => {
+    const q = (qual || '').toLowerCase()
+    if (q === 'fresh' || q.includes('fresh') || q.includes('good/fresh')) return { emoji: '✅', color: 'text-emerald-700', bg: 'bg-emerald-50', ring: 'ring-emerald-200', bar: 'bg-emerald-500', label: 'Fresh' }
+    if (q === 'good' || q.includes('rotten/spoiled')) return { emoji: '⚠️', color: 'text-amber-700', bg: 'bg-amber-50', ring: 'ring-amber-200', bar: 'bg-amber-500', label: 'Good' }
+    return { emoji: '🚫', color: 'text-red-700', bg: 'bg-red-50', ring: 'ring-red-200', bar: 'bg-red-500', label: 'Rotten' }
+  }
+
+  const meta = result?.final_quality ? qualityMeta(result.final_quality) : null
+
+  const barColors: Record<string, string> = {
+    'Fresh': 'bg-emerald-500',
+    'Good': 'bg-amber-500',
+    'Rotten': 'bg-red-500',
+    // legacy label fallbacks
+    'Good/Fresh': 'bg-emerald-500',
+    'Rotten/Spoiled': 'bg-amber-500',
+    'Completely Bad/Decomposed': 'bg-red-500',
+  }
+
   return (
-    <div
-      className="fixed inset-0 pt-16 bg-green-50 flex justify-center overflow-auto"
-      style={{ backgroundImage: `url(${chatBg})`, backgroundSize: '120px 120px', backgroundBlendMode: 'overlay' }}
-    >
-      <div className="w-full max-w-3xl p-6 mb-10 pb-20">
-        {/* Main Glass Card */}
-        <div className="bg-white/60 backdrop-blur-md rounded-3xl shadow-xl border border-white/50 p-8">
-          <h1 className="text-3xl font-bold text-green-900 mb-2">{t('quality.title')}</h1>
-          <p className="text-green-800/60 mb-8 font-medium">Upload an image of your produce to get an instant AI quality assessment.</p>
+    <div className="min-h-full bg-gradient-to-br from-slate-50 via-green-50/30 to-emerald-50/20">
+      {/* Page Header */}
+      <div className="bg-white border-b border-gray-100 shadow-sm">
+        <div className="max-w-5xl mx-auto px-6 py-6">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center text-2xl shadow-lg shadow-emerald-200">
+              🔬
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">{t('quality.title')}</h1>
+              <p className="text-sm text-gray-500 mt-0.5">AI-powered crop quality analysis using Vision Transformers & U-Net segmentation</p>
+            </div>
+          </div>
+        </div>
+      </div>
 
-          <div className="grid md:grid-cols-2 gap-8">
-            {/* Left Column: Upload & Preview */}
-            <div className="space-y-6">
-              <div className="relative group">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={onFile}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                />
-                <div className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-300 ${file ? 'border-green-400 bg-green-50/50' : 'border-gray-300 hover:border-green-400 hover:bg-white/50'}`}>
-                  <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl shadow-sm">
-                    📸
-                  </div>
-                  <div className="font-medium text-gray-700">
-                    {file ? file.name : (t('quality.dropHint') || 'Click or Drag to Upload')}
-                  </div>
-                  <div className="text-xs text-gray-400 mt-2">
-                    Supports JPG, PNG, WEBP
-                  </div>
-                </div>
-              </div>
+      <div className="max-w-5xl mx-auto px-6 py-8 pb-20">
+        <div className="grid lg:grid-cols-2 gap-8">
 
-              <button
-                type="button"
-                disabled={!file || loading}
-                onClick={analyze}
-                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 text-white font-bold shadow-lg shadow-green-200 hover:shadow-green-300 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 disabled:scale-100 flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <>
-                    <span className="animate-spin text-xl">⚪</span> {t('quality.analyzing')}
-                  </>
+          {/* Left: Upload Panel */}
+          <div className="space-y-5">
+            {/* Drop Zone */}
+            <div
+              className={`relative group rounded-3xl transition-all duration-300 overflow-hidden ${dragOver ? 'ring-4 ring-green-400 ring-offset-2 scale-[1.01]' : 'ring-1 ring-gray-200 hover:ring-green-300'}`}
+              onDragOver={e => { e.preventDefault(); setDragOver(true) }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={onDrop}
+            >
+              <input
+                type="file"
+                accept="image/*"
+                onChange={onFile}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+              />
+              <div className={`p-10 text-center transition-all duration-300 ${file ? 'bg-green-50' : dragOver ? 'bg-green-50/70' : 'bg-white hover:bg-gray-50/50'}`}>
+                {file ? (
+                  <div className="space-y-3">
+                    <div className="w-16 h-16 mx-auto bg-green-100 rounded-2xl flex items-center justify-center">
+                      <svg className="w-8 h-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    </div>
+                    <div className="font-semibold text-green-800 text-sm truncate max-w-xs mx-auto">{file.name}</div>
+                    <div className="text-xs text-green-600">{(file.size / 1024).toFixed(0)} KB · Click to replace</div>
+                  </div>
                 ) : (
-                  <>
-                    ⚡ {t('quality.analyze')}
-                  </>
+                  <div className="space-y-3">
+                    <div className="w-16 h-16 mx-auto bg-gray-100 rounded-2xl flex items-center justify-center group-hover:bg-green-100 transition-colors">
+                      <svg className="w-8 h-8 text-gray-400 group-hover:text-green-600 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                    </div>
+                    <div className="font-semibold text-gray-700 group-hover:text-green-700 transition-colors">{t('quality.dropHint') || 'Drop your crop image here'}</div>
+                    <div className="text-xs text-gray-400">JPG, PNG, WEBP supported · Click or drag & drop</div>
+                  </div>
                 )}
-              </button>
-
-              {error && (
-                <div className="p-4 bg-red-50/90 border border-red-200 rounded-xl text-red-600 text-sm font-medium flex items-center gap-2">
-                  <span>🚫</span> {error}
-                </div>
-              )}
+              </div>
             </div>
 
-            {/* Right Column: Results & Visualization */}
-            <div className="space-y-6">
-              {preview ? (
-                <div className="space-y-4">
-                  <div className="relative rounded-2xl overflow-hidden shadow-lg border border-white/40 group">
-                    <img src={preview} className="w-full h-64 object-cover" alt="Original" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
-                      <span className="text-white font-medium text-sm">{t('quality.original')}</span>
-                    </div>
+            {/* Analyze Button */}
+            <button
+              type="button"
+              disabled={!file || loading}
+              onClick={analyze}
+              className="w-full py-4 rounded-2xl bg-gradient-to-r from-green-600 to-emerald-600 text-white font-bold text-base shadow-lg shadow-green-200 hover:shadow-xl hover:shadow-green-300 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-40 disabled:scale-100 disabled:cursor-not-allowed flex items-center justify-center gap-3"
+            >
+              {loading ? (
+                <>
+                  <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
+                  {t('quality.analyzing')}
+                </>
+              ) : (
+                <>
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                  {t('quality.analyze')}
+                </>
+              )}
+            </button>
+
+            {/* Error */}
+            {error && (
+              <div className="p-4 bg-red-50 border border-red-200 rounded-2xl text-red-700 text-sm font-medium flex items-start gap-3">
+                <svg className="w-5 h-5 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                {error}
+              </div>
+            )}
+
+            {/* How it works */}
+            <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+              <h3 className="text-sm font-bold text-gray-700 mb-4 flex items-center gap-2">
+                <span className="text-base">💡</span> How It Works
+              </h3>
+              <div className="space-y-3">
+                {[
+                  { step: '01', text: 'Upload a clear photo of your produce', icon: '📷' },
+                  { step: '02', text: 'Vision Transformer classifies quality in seconds', icon: '🤖' },
+                  { step: '03', text: 'U-Net segments and highlights problem areas', icon: '🔍' },
+                  { step: '04', text: 'Get price recommendation based on quality', icon: '💰' },
+                ].map(s => (
+                  <div key={s.step} className="flex items-start gap-3">
+                    <div className="w-7 h-7 rounded-full bg-green-100 text-green-700 text-xs font-bold flex items-center justify-center flex-shrink-0">{s.step}</div>
+                    <div className="text-sm text-gray-600 pt-0.5">{s.icon} {s.text}</div>
                   </div>
-                  {result?.mask_png_base64 && (
-                    <div className="relative rounded-2xl overflow-hidden shadow-lg border border-white/40 group">
-                      <img src={`data:image/png;base64,${result.mask_png_base64}`} className="w-full h-64 object-cover chat-bg-pattern bg-white" alt="Mask" />
-                      <div className="absolute top-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded backdrop-blur-sm">
-                        AI Segmentation
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Preview + Results */}
+          <div className="space-y-5">
+            {/* Image Preview */}
+            {preview ? (
+              <div className="space-y-4">
+                <div className="relative rounded-3xl overflow-hidden shadow-lg ring-1 ring-gray-200 group bg-gray-100">
+                  <img src={preview} className="w-full h-64 object-cover" alt="Original" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
+                    <span className="text-white font-medium text-sm bg-black/50 px-3 py-1 rounded-full">Original Image</span>
+                  </div>
+                  {loading && (
+                    <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex items-center justify-center">
+                      <div className="text-center">
+                        <div className="w-12 h-12 mx-auto border-4 border-green-600 border-t-transparent rounded-full animate-spin mb-3"></div>
+                        <div className="text-sm font-semibold text-green-700">Analyzing...</div>
                       </div>
                     </div>
                   )}
                 </div>
-              ) : (
-                <div className="h-full flex items-center justify-center text-gray-400/50 bg-gray-50/50 rounded-2xl border border-dashed border-gray-200">
-                  <span className="text-sm">Preview will appear here</span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Analysis Result Card */}
-          {result && (
-            <div className="mt-8 pt-8 border-t border-green-100 animation-fade-in-up">
-              <h3 className="text-lg font-bold text-green-900 mb-4 flex items-center gap-2">
-                📊 {t('quality.results')}
-              </h3>
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div className="p-4 rounded-2xl bg-gradient-to-br from- emerald-50 to-green-50 border border-emerald-100">
-                  <div className="text-xs text-emerald-600 font-bold uppercase tracking-wider mb-1">{t('quality.finalQuality')}</div>
-                  <div className="text-3xl font-extrabold text-emerald-700">{result.final_quality}</div>
-                </div>
-                {typeof result.suggestedPricePerKg === 'number' && (
-                  <div className="p-4 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100">
-                    <div className="text-xs text-blue-600 font-bold uppercase tracking-wider mb-1">{t('quality.suggestedPrice')}</div>
-                    <div className="text-3xl font-extrabold text-blue-700">₹{result.suggestedPricePerKg}<span className="text-base font-normal text-blue-500">/kg</span></div>
+                {result?.mask_png_base64 && (
+                  <div className="relative rounded-3xl overflow-hidden shadow-lg ring-1 ring-gray-200">
+                    <img src={`data:image/png;base64,${result.mask_png_base64}`} className="w-full h-48 object-cover bg-white" alt="Segmentation Mask" />
+                    <div className="absolute top-3 left-3 bg-black/70 text-white text-xs font-bold px-3 py-1.5 rounded-full backdrop-blur-sm flex items-center gap-1.5">
+                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></div>
+                      AI Segmentation Map
+                    </div>
                   </div>
                 )}
               </div>
+            ) : (
+              <div className="h-64 bg-white rounded-3xl ring-1 ring-gray-200 flex flex-col items-center justify-center text-gray-300 gap-3">
+                <svg className="w-14 h-14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                <span className="text-sm font-medium">Image preview will appear here</span>
+              </div>
+            )}
 
-              {result.vit_class && (
-                <div className="mt-6">
-                  <h4 className="font-semibold text-gray-700 mb-3 text-sm">{t('quality.breakdown')}</h4>
-                  <div className="space-y-3">
-                    {(() => {
-                      const normalized = normalizeTo100(result.final_scores || result.vit_class?.scores)
-                      const orderKeys = ['Good/Fresh', 'Rotten/Spoiled', 'Completely Bad/Decomposed'] as const
-                      const colors = {
-                        'Good/Fresh': 'bg-green-500',
-                        'Rotten/Spoiled': 'bg-yellow-500',
-                        'Completely Bad/Decomposed': 'bg-red-500'
-                      }
-                      const labelFor = (key: string) => {
-                        switch (key) {
-                          case 'Good/Fresh': return t('quality.class.good')
-                          case 'Rotten/Spoiled': return t('quality.class.rotten')
-                          case 'Completely Bad/Decomposed': return t('quality.class.bad')
-                          default: return key
-                        }
-                      }
-                      return orderKeys.map((key) => {
-                        const val = normalized[key] ?? 0
-                        if (val === 0) return null
-                        return (
-                          <div key={key}>
-                            <div className="flex justify-between text-xs font-medium mb-1">
-                              <span className="text-gray-600">{labelFor(key)}</span>
-                              <span className="text-gray-900">{val}%</span>
-                            </div>
-                            <div className="h-2.5 w-full bg-gray-100 rounded-full overflow-hidden">
-                              <div className={`h-full ${colors[key] || 'bg-gray-400'} transition-all duration-500 ease-out`} style={{ width: `${val}%` }}></div>
-                            </div>
-                          </div>
-                        )
-                      })
-                    })()}
+            {/* Results Panel */}
+            {result && meta && (
+              <div className="bg-white rounded-3xl ring-1 ring-gray-100 shadow-sm overflow-hidden">
+                {/* Quality Banner */}
+                <div className={`px-6 py-5 ${meta.bg} border-b border-gray-100`}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-xs font-bold uppercase tracking-widest text-gray-500 mb-1">{t('quality.finalQuality')}</div>
+                      <div className={`text-2xl font-extrabold ${meta.color} flex items-center gap-2`}>
+                        <span>{meta.emoji}</span>
+                        {meta.label || result.final_quality}
+                      </div>
+                    </div>
+                    {typeof result.suggestedPricePerKg === 'number' && (
+                      <div className="text-right">
+                        <div className="text-xs font-bold uppercase tracking-widest text-gray-500 mb-1">{t('quality.suggestedPrice')}</div>
+                        <div className="text-2xl font-extrabold text-gray-900">₹{result.suggestedPricePerKg}<span className="text-sm font-normal text-gray-400">/kg</span></div>
+                      </div>
+                    )}
                   </div>
                 </div>
-              )}
-            </div>
-          )}
+
+                {/* Score Breakdown */}
+                {result.vit_class && (
+                  <div className="px-6 py-5">
+                    <div className="text-xs font-bold uppercase tracking-widest text-gray-500 mb-4">{t('quality.breakdown')}</div>
+                    <div className="space-y-4">
+                      {(() => {
+                        const orderKeys = ['Fresh', 'Good', 'Rotten'] as const
+                        // Support legacy keys from old ML model
+                        const legacyMap: Record<string, string> = {
+                          'Good/Fresh': 'Fresh',
+                          'Rotten/Spoiled': 'Good',
+                          'Completely Bad/Decomposed': 'Rotten',
+                        }
+                        const normalizedScores: Record<string, number> = {}
+                        for (const [k, v] of Object.entries(result.final_scores || result.vit_class?.scores || {})) {
+                          const mapped = legacyMap[k] || k
+                          normalizedScores[mapped] = (normalizedScores[mapped] || 0) + (v as number)
+                        }
+                        const normalized = normalizeTo100(normalizedScores)
+                        const labelFor = (key: string) => {
+                          if (key === 'Good/Fresh') return t('quality.class.good')
+                          if (key === 'Rotten/Spoiled') return t('quality.class.rotten')
+                          if (key === 'Completely Bad/Decomposed') return t('quality.class.bad')
+                          return key
+                        }
+                        return orderKeys.map((key) => {
+                          const val = normalized[key] ?? 0
+                          const displayLabel = key === 'Fresh' ? '✅ Fresh' : key === 'Good' ? '⚠️ Good' : '🚫 Rotten'
+                          return (
+                            <div key={key}>
+                              <div className="flex justify-between items-center mb-1.5">
+                                <span className="text-sm font-medium text-gray-700">{displayLabel}</span>
+                                <span className="text-sm font-bold text-gray-900">{val}%</span>
+                              </div>
+                              <div className="h-3 w-full bg-gray-100 rounded-full overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full transition-all duration-700 ease-out ${barColors[key] || 'bg-gray-400'}`}
+                                  style={{ width: `${val}%` }}
+                                ></div>
+                              </div>
+                            </div>
+                          )
+                        })
+                      })()}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -213,4 +295,3 @@ const Quality: React.FC = () => {
 }
 
 export default Quality
-

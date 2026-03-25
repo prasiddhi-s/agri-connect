@@ -33,7 +33,7 @@ const Login: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: '#F5FDF6' }}>
+    <div className="flex-1 flex items-center justify-center px-4 py-10" style={{ backgroundColor: '#F5FDF6' }}>
       <div className="bg-white shadow-xl rounded-2xl p-8 max-w-md w-full border" style={{ borderColor: '#A5D6A7' }}>
         <h1 className="text-3xl font-bold mb-6 text-center" style={{ color: '#2E7D32' }}>
           {t('app.title')}

@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Kisan-Mitra",
+    "title": "Agri-Connect",
     "login": "Login",
     "email": "Email",
     "password": "Password",
@@ -93,7 +93,7 @@
   },
   "landing": {
     "homeTitle": "🌱Connecting Farms to the Future",
-    "homeDesc": "Kisan-Mitra is a smart digital platform that connects farmers and buyers directly, ensuring fair pricing and transparency. It uses Machine Learning (U‑Net and Vision Transformers) to detect and analyze crop quality from images. The platform supports multiple languages and includes a voice assistant for easy access. It empowers farmers, helps buyers get fresh produce, and promotes a sustainable agricultural ecosystem.",
+    "homeDesc": "Agri-Connect is a smart digital platform that connects farmers and buyers directly, ensuring fair pricing and transparency. It uses Machine Learning (U‑Net and Vision Transformers) to detect and analyze crop quality from images. The platform supports multiple languages and includes a voice assistant for easy access. It empowers farmers, helps buyers get fresh produce, and promotes a sustainable agricultural ecosystem.",
     "featuresTitle": "Features",
     "featFarmersTitle": "For Farmers",
     "featFarmersDesc": "Upload crop images, enter type and quantity, and receive AI‑based price and quality predictions (U‑Net & ViT). Chat in real time with buyers, view feedback, and earn the Top‑Rated Farmer badge when rating ≥ 3.",
@@ -107,7 +107,7 @@
     "featRealtimeDesc": "Live chat via socket.io, notifications, and secure JWT authentication for smooth, safe interactions.",
     "featLangTitle": "Multilingual Support",
     "featLangDesc": "Available in Telugu, Hindi, and Tamil, making it easy for illiterate users and farmers to access technology — promoting inclusion, transparency, and sustainable rural growth.",
-    "profileTitle": "🌿 Welcome to Kisan-Mitra",
+    "profileTitle": "🌿 Welcome to Agri-Connect",
     "profileFarmers": "For Farmers: Upload crop images and get ML‑based quality detection and price suggestions using U‑Net and Vision Transformers.",
     "profileBuyers": "For Buyers: Explore and purchase fresh produce directly from farmers with real‑time chat and transparent pricing.",
     "profileAdmins": "For Admins: Manage users, update daily market prices, and monitor platform analytics for better market insights.",
@@ -161,5 +161,17 @@
     "Orange": "Orange",
     "Mango": "Mango",
     "Grapes": "Grapes"
+  },
+  "assistant": {
+    "title": "AI Assistant",
+    "online": "Online",
+    "placeholder": "How can I assist you today?",
+    "placeholder_buyer": "Ask about prices, finding crops...",
+    "placeholder_farmer": "Ask about market trends, uploading...",
+    "placeholder_admin": "Ask about user stats, reports...",
+    "poweredBy": "Powered by Gemini",
+    "greeting": "Hello! I'm Agri-Connect AI.",
+    "greetingSub": "Ask me anything about crops, prices, or how to use the app.",
+    "thinking": "Thinking..."
   }
 }

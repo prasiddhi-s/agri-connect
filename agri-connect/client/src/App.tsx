@@ -1,7 +1,6 @@
 import React from 'react'
 import { Routes, Route, Link, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import LanguageToggle from './components/LanguageToggle'
 import { AuthProvider, useAuth } from './auth'
 import Login from './pages/Login'
 import GetStarted from './pages/GetStarted'
@@ -11,73 +10,16 @@ import Listings from './pages/Listings'
 import Upload from './pages/Upload'
 import Quality from './pages/Quality'
 import Profile from './pages/Profile'
+
 import MyListings from './pages/MyListings'
 import Chat from './pages/Chat'
 import { SocketProvider, useSocketCtx } from './socket'
 import AdminDashboard from './pages/AdminDashboard'
 import AssistantWidget from './components/AssistantWidget'
 import AdminCropPrices from './pages/AdminCropPrices'
-import Logo from './assets/logo.svg?url'
+import MarketPrices from './pages/MarketPrices'
 
-const Nav: React.FC = () => {
-  const { t } = useTranslation()
-  const { role, logout } = useAuth()
-  const nav = useNavigate()
-  const { lastMsg, unreadCount, resetUnread } = useSocketCtx()
-  const loc = useLocation()
-  const onStart = loc.pathname === '/start'
-  const linkCls = (path: string) => loc.pathname.startsWith(path)
-    ? 'text-green-700 font-medium border-b-2 border-green-600'
-    : 'text-gray-700 hover:text-green-700 hover:border-green-300 border-b-2 border-transparent'
-  return (
-    <div
-      className={`fixed top-0 left-0 right-0 z-40 ${role ? 'bg-white/90 backdrop-blur border-b border-green-100 shadow-sm' : ''}`}
-      style={!role ? { backgroundColor: '#F5FDF6', borderBottom: '1px solid #A5D6A7' } : undefined}
-    >
-      <div className="w-full h-14 px-6 flex items-center">
-        <div className="flex items-center gap-5 flex-1 min-w-0">
-          <Link to="/" className="flex items-center gap-2">
-            <img src={Logo} alt="Kisan-Mitra" className="h-6 w-6" />
-            <span className={`font-semibold tracking-tight ${role ? 'text-green-700' : 'text-green-700'}`}>{t('app.title')}</span>
-          </Link>
-          {!onStart && role && <Link to="/listings" className={`text-sm transition-colors ${linkCls('/listings')}`}>{t('app.listings')}</Link>}
-          {role === 'farmer' && <Link to="/upload" className={`text-sm transition-colors ${linkCls('/upload')}`}>{t('app.upload')}</Link>}
-          {role === 'farmer' && <Link to="/my-listings" className={`text-sm transition-colors ${linkCls('/my-listings')}`}>{t('app.myListings')}</Link>}
-          {role && role !== 'admin' && <Link to="/quality" className={`text-sm transition-colors ${linkCls('/quality')}`}>{t('app.quality')}</Link>}
-          {role === 'admin' && <Link to="/admin/dashboard" className={`text-sm transition-colors ${linkCls('/admin/dashboard')}`}>{t('app.dashboard')}</Link>}
-          {role === 'admin' && <Link to="/admin/crop-prices" className={`text-sm transition-colors ${linkCls('/admin/crop-prices')}`}>{t('app.marketPrices')}</Link>}
-        </div>
-        <div className="flex items-center gap-3 ml-auto">
-          {!role && (
-            <nav className="hidden sm:flex items-center gap-4 mr-2">
-              <a
-                href="/"
-                onClick={(e) => { e.preventDefault(); window.location.href = '/' }}
-                className="text-sm text-gray-700 hover:text-green-700 border-b-2 border-transparent hover:border-green-300"
-              >{t('nav.home')}</a>
-              <a href="/#about" className="text-sm text-gray-700 hover:text-green-700 border-b-2 border-transparent hover:border-green-300">{t('nav.about')}</a>
-              <a href="/#profile" className="text-sm text-gray-700 hover:text-green-700 border-b-2 border-transparent hover:border-green-300">{t('nav.profile')}</a>
-            </nav>
-          )}
-          {role && (
-            <Link to="/profile" className="text-sm text-gray-700 hover:text-green-700">{t('app.profile')}</Link>
-          )}
-          {unreadCount > 0 && (
-            <Link
-              to={lastMsg ? `/chat?peer=${lastMsg.peer ?? lastMsg.from}` : '/chat'}
-              onClick={() => setTimeout(() => resetUnread(), 0)}
-              className="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-700"
-            >{unreadCount}</Link>
-          )}
-          <LanguageToggle />
-          {role ? (
-            <button onClick={() => { logout(); nav('/start') }} className="text-sm text-gray-700 hover:text-green-700">{t('app.logout')}</button>
-          ) : null}
-        </div>
-      </div>
-    </div>
-  )
-}
+import Navbar from './components/Navbar'
 
 const Protected: React.FC<{ children: React.ReactNode, roles?: string[] }> = ({ children, roles }) => {
   const { role, initialized } = useAuth()
@@ -96,9 +38,9 @@ const AppInner: React.FC = () => {
     if (saved && saved !== i18n.language) i18n.changeLanguage(saved)
   }, [i18n])
   return (
-    <div className="min-h-screen flex flex-col">
-      <Nav />
-      <div className="flex-1 pt-14 pb-24">
+    <div className="min-h-screen flex flex-col bg-gray-50/50">
+      <Navbar />
+      <div className="flex-1 pb-16">
         <Routes>
           <Route path="/" element={<Start />} />
           <Route path="/start" element={<Start />} />
@@ -111,6 +53,7 @@ const AppInner: React.FC = () => {
           <Route path="/chat" element={<Protected><Chat /></Protected>} />
           <Route path="/admin/dashboard" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />
           <Route path="/admin/crop-prices" element={<Protected roles={['admin']}><AdminCropPrices /></Protected>} />
+          <Route path="/market-prices" element={<Protected><MarketPrices /></Protected>} />
           <Route path="/login" element={<Login />} />
         </Routes>
       </div>
@@ -123,7 +66,7 @@ const AppInner: React.FC = () => {
             {/* Removed inline widget from footer to avoid duplication */}
           </div>
           <div className="flex items-center gap-10">
-            <span className="text-[11px] font-semibold">© 2025 Kisan-Mitra. All rights reserved.</span>
+            <span className="text-[11px] font-semibold">© 2025 Agri-Connect. All rights reserved.</span>
             <span className="text-xs font-semibold mx-1">| Follow us on</span>
             <div className="flex items-center gap-5">
               <a

@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next'
 import en from './locales/en.json'
 import hi from './locales/hi.json'
 import te from './locales/te.json'
+import ta from './locales/ta.json'
 
 const saved = localStorage.getItem('locale') || 'en'
 
@@ -13,6 +14,7 @@ i18n
       en: { translation: en },
       hi: { translation: hi },
       te: { translation: te },
+      ta: { translation: ta },
     },
     lng: saved,
     fallbackLng: 'en',

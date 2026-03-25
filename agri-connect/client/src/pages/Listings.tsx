@@ -51,10 +51,10 @@ const Listings: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 pt-16 bg-green-50 flex justify-center overflow-auto"
+      className="min-h-full bg-green-50"
       style={{ backgroundImage: `url(${chatBg})`, backgroundSize: '120px 120px', backgroundBlendMode: 'overlay' }}
     >
-      <div className="w-full max-w-7xl p-6 pb-24">
+      <div className="w-full max-w-7xl mx-auto p-6 pb-6">
 
         {/* Modern Search & Filter Bar */}
         <div className="mb-8 bg-white/60 backdrop-blur-md rounded-2xl p-4 shadow-sm border border-white/50 space-y-4 md:space-y-0 md:flex md:items-center md:gap-4">
@@ -132,7 +132,7 @@ const Listings: React.FC = () => {
 
                   <div className="relative aspect-[4/3] rounded-xl overflow-hidden mb-3 bg-gray-100">
                     {x.images?.[0] ? (
-                      <img src={`http://127.0.0.1:4000${x.images[0]}`} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                      <img src={x.images[0].startsWith('http') ? x.images[0] : `http://127.0.0.1:4000${x.images[0]}`} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                     ) : (
                       <div className="flex items-center justify-center h-full text-4xl opacity-30">🥦</div>
                     )}
@@ -142,15 +142,25 @@ const Listings: React.FC = () => {
                   </div>
 
                   <div className="mb-3">
-                    <div className="font-bold text-gray-800 text-lg leading-tight">{x.title}</div>
+                    <div className="flex justify-between items-start">
+                      <div className="font-bold text-gray-800 text-lg leading-tight">{x.title}</div>
+                      {x.qualityScore && (
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${x.qualityScore >= 80 ? 'bg-emerald-100 text-emerald-700' : x.qualityScore >= 50 ? 'bg-yellow-100 text-yellow-700' : 'bg-orange-100 text-orange-700'}`}>
+                          {x.qualityScore >= 80 ? 'Premium' : x.qualityScore >= 50 ? 'Standard' : 'Fair'} ({x.qualityScore}%)
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs font-medium text-green-600 mt-0.5">{x.cropType}</div>
                   </div>
 
                   <div className="flex items-center justify-between border-t border-gray-100 pt-3">
                     {x.suggestedPrice != null && x.quantity > 0 ? (
-                      <div>
-                        <div className="text-[10px] text-gray-500 font-bold uppercase">{t('app.suggested')}</div>
-                        <div className="text-lg font-extrabold text-green-700">₹{(x.suggestedPrice / x.quantity).toFixed(0)}<span className="text-sm font-medium text-gray-400">/{x.unit}</span></div>
+                      <div className="flex-1">
+                        <div className="flex items-baseline gap-1">
+                          <div className="text-lg font-extrabold text-green-700">₹{(x.suggestedPrice / x.quantity).toFixed(0)}</div>
+                          <div className="text-sm font-medium text-gray-500">/{x.unit}</div>
+                        </div>
+                        <div className="text-xs text-gray-400 font-medium">Min Order: {x.quantity} {x.unit}</div>
                       </div>
                     ) : (
                       <div className="text-sm text-gray-400 italic">Price on request</div>

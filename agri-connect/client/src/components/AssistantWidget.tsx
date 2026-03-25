@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState, useEffect } from 'react'
 import API from '../api'
 import { useAuth } from '../auth'
+import { useTranslation } from 'react-i18next'
 
 type Msg = { id: string; role: 'user' | 'assistant'; text: string }
 
@@ -10,16 +11,17 @@ const AssistantWidget: React.FC<{ inline?: boolean }> = ({ inline }) => {
   const [busy, setBusy] = useState(false)
   const [messages, setMessages] = useState<Msg[]>([])
   const { role } = useAuth()
+  const { t, i18n } = useTranslation()
   const panelRef = useRef<HTMLDivElement | null>(null)
   const [listening, setListening] = useState(false)
   const recogRef = useRef<any>(null)
 
   const placeholder = useMemo(() => {
-    if (role === 'buyer') return 'Ask about prices, finding crops...'
-    if (role === 'farmer') return 'Ask about market trends, uploading...'
-    if (role === 'admin') return 'Ask about user stats, reports...'
-    return 'How can I assist you today?'
-  }, [role])
+    if (role === 'buyer') return t('assistant.placeholder_buyer')
+    if (role === 'farmer') return t('assistant.placeholder_farmer')
+    if (role === 'admin') return t('assistant.placeholder_admin')
+    return t('assistant.placeholder')
+  }, [role, t])
 
   useEffect(() => {
     if (open && messages.length === 0) {
@@ -39,7 +41,11 @@ const AssistantWidget: React.FC<{ inline?: boolean }> = ({ inline }) => {
     setTimeout(() => scrollToBottom(), 50)
 
     try {
-      const { data } = await API.post('/assistant/chat', { message: text, role })
+      const { data } = await API.post('/assistant/chat', {
+        message: text,
+        role,
+        lang: i18n.language
+      })
       const a: Msg = { id: u.id + '-a', role: 'assistant', text: data?.reply || 'I am here to help.' }
       setMessages(prev => [...prev, a])
       setTimeout(() => scrollToBottom(), 50)
@@ -65,7 +71,7 @@ const AssistantWidget: React.FC<{ inline?: boolean }> = ({ inline }) => {
     const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
     if (!SR) return
     const recog = new SR()
-    recog.lang = 'en-US'
+    recog.lang = i18n.language === 'te' ? 'te-IN' : i18n.language === 'hi' ? 'hi-IN' : 'en-US'
     recog.interimResults = false
     recog.maxAlternatives = 1
     recog.onresult = (ev: any) => {
@@ -94,10 +100,10 @@ const AssistantWidget: React.FC<{ inline?: boolean }> = ({ inline }) => {
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
               </div>
               <div>
-                <h3 className="font-bold text-sm leading-tight">AI Assistant</h3>
+                <h3 className="font-bold text-sm leading-tight">{t('assistant.title')}</h3>
                 <div className="text-[10px] text-green-100 font-medium flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-green-300 animate-pulse"></span>
-                  Online
+                  {t('assistant.online')}
                 </div>
               </div>
             </div>
@@ -118,8 +124,8 @@ const AssistantWidget: React.FC<{ inline?: boolean }> = ({ inline }) => {
                 <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-green-100 to-emerald-100 flex items-center justify-center mb-4 shadow-inner">
                   <span className="text-3xl">👋</span>
                 </div>
-                <p className="text-sm font-medium text-gray-800">Hello! I'm Kisan-Mitra AI.</p>
-                <p className="text-xs mt-1">Ask me anything about crops, prices, or how to use the app.</p>
+                <p className="text-sm font-medium text-gray-800">{t('assistant.greeting')}</p>
+                <p className="text-xs mt-1">{t('assistant.greetingSub')}</p>
               </div>
             )}
 
@@ -129,13 +135,13 @@ const AssistantWidget: React.FC<{ inline?: boolean }> = ({ inline }) => {
                 <div key={m.id} className={`flex ${isUser ? 'justify-end' : 'justify-start'} animate-in fade-in zoom-in-95 duration-300`}>
                   <div
                     className={`max-w-[85%] px-4 py-2.5 rounded-2xl text-sm shadow-sm relative ${isUser
-                        ? 'bg-gradient-to-br from-green-600 to-emerald-600 text-white rounded-br-none shadow-green-200'
-                        : 'bg-white/80 backdrop-blur-sm border border-white/60 text-gray-800 rounded-bl-none shadow-sm'
+                      ? 'bg-gradient-to-br from-green-600 to-emerald-600 text-white rounded-br-none shadow-green-200'
+                      : 'bg-white/80 backdrop-blur-sm border border-white/60 text-gray-800 rounded-bl-none shadow-sm'
                       }`}
                   >
                     <div className="whitespace-pre-wrap leading-relaxed">{m.text}</div>
                     <div className={`text-[9px] mt-1 font-medium text-right opacity-70 ${isUser ? 'text-green-50' : 'text-gray-400'}`}>
-                      {isUser ? 'You' : 'AI'}
+                      {isUser ? t('common.you') : 'AI'}
                     </div>
                   </div>
                 </div>
@@ -175,13 +181,13 @@ const AssistantWidget: React.FC<{ inline?: boolean }> = ({ inline }) => {
             </div>
 
             <div className="flex justify-between items-center mt-2 px-1">
-              <div className="text-[10px] text-gray-400 font-medium">✨ Powered by Gemini</div>
+              <div className="text-[10px] text-gray-400 font-medium">✨ {t('assistant.poweredBy')}</div>
               <button
                 onClick={send}
                 disabled={!input.trim() || busy}
                 className="px-4 py-1.5 bg-green-600 text-white text-xs font-bold rounded-lg shadow-green-200 shadow-md hover:bg-green-700 hover:shadow-lg disabled:opacity-50 disabled:shadow-none transition-all transform active:scale-95"
               >
-                Send
+                {t('common.send')}
               </button>
             </div>
           </div>
